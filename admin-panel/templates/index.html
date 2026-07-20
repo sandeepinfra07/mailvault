@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card green">
+            <div class="card-body">
+                <h6 class="card-title text-muted">INDEXED</h6>
+                <h2 class="mb-0">{{ indexed }}</h2>
+                <small class="text-muted">out of {{ total }} users</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card yellow">
+            <div class="card-body">
+                <h6 class="card-title text-muted">INDEXING</h6>
+                <h2 class="mb-0">{{ indexing }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card red">
+            <div class="card-body">
+                <h6 class="card-title text-muted">PENDING</h6>
+                <h2 class="mb-0">{{ pending }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card blue">
+            <div class="card-body">
+                <h6 class="card-title text-muted">TOTAL</h6>
+                <h2 class="mb-0">{{ total }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if vault_count is defined %}
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card blue">
+            <div class="card-body">
+                <h6 class="card-title text-muted">GOOGLE VAULT USERS</h6>
+                <h2 class="mb-0">{{ vault_count }}</h2>
+                <a href="{{ url_for('vault_grants') }}" class="small text-info">View All</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if system.running %}
+<div class="card mb-4 border-warning">
+    <div class="card-header text-warning">Currently Indexing</div>
+    <div class="card-body p-0">
+        <table class="table table-dark table-sm mb-0">
+            <thead><tr><th>User</th><th>PID</th><th>CPU%</th><th>Time</th><th>State</th></tr></thead>
+            <tbody>
+            {% for p in system.running %}
+            <tr>
+                <td><a href="{{ url_for('view_log', username=p.user) }}">{{ p.user }}</a></td>
+                <td>{{ p.pid }}</td>
+                <td>{{ p.cpu }}</td>
+                <td>{{ p.time }}</td>
+                <td><span class="badge bg-warning">{{ p.state }}</span></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">System</div>
+            <div class="card-body">
+                <table class="table table-dark table-sm">
+                    <tr><td>Hostname</td><td>{{ system.hostname }}</td></tr>
+                    <tr><td>Uptime</td><td>{{ system.uptime }}</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Storage</div>
+            <div class="card-body">
+                <table class="table table-dark table-sm">
+                    <tr><td>RAM</td><td>{{ system.ram_used }} / {{ system.ram_total }}</td></tr>
+                    <tr><td>HDD</td><td>{{ system.hdd_used }} / {{ system.hdd_total }} ({{ system.hdd_free }} free)</td></tr>
+                    <tr><td>SSD</td><td>{{ system.ssd_used }} / {{ system.ssd_total }} ({{ system.ssd_free }} free)</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>User Status Overview</span>
+        <div>
+            <input type="text" id="dashSearch" class="form-control form-control-sm" style="width:200px" placeholder="Search users..." onkeyup="filterDashboardUsers()">
+            <a href="{{ url_for('user_list') }}" class="btn btn-sm btn-outline-light ms-2">View All</a>
+        </div>
+    </div>
+    <div class="card-header py-1 border-top d-flex justify-content-end">
+        <a href="{{ url_for('export_users_csv') }}" class="btn btn-sm btn-outline-info">Download CSV</a>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-dark table-sm mb-0">
+            <thead><tr><th>Username</th><th>MBOX Size</th><th>Status</th></tr></thead>
+            <tbody id="dashUserTable">
+            {% for u in users %}
+            <tr class="dash-user-row" data-name="{{ u.username.lower() }}">
+                <td><a href="{{ url_for('view_log', username=u.username) }}">{{ u.username }}</a></td>
+                <td>{{ u.mbox_display }}</td>
+                <td>
+                    {% set status = u.index_display.split('(')[0].strip() if '(' in u.index_display else u.index_display %}
+                    {% if 'INDEXED' in u.index_display %}
+                    <span class="badge bg-success">{{ u.index_display }}</span>
+                    {% elif 'INDEXING' in u.index_display %}
+                    <span class="badge bg-warning">{{ u.index_display }}</span>
+                    {% elif 'FAILED' in u.index_display %}
+                    <span class="badge bg-danger">{{ u.index_display }}</span>
+                    {% elif 'STUB' in u.index_display or 'NO INDEX' in u.index_display %}
+                    <span class="badge bg-secondary">{{ u.index_display }}</span>
+                    {% else %}
+                    <span class="badge bg-info">{{ u.index_display }}</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function filterDashboardUsers() {
+    var q = document.getElementById('dashSearch').value.toLowerCase();
+    var rows = document.querySelectorAll('.dash-user-row');
+    rows.forEach(function(row) {
+        row.style.display = row.getAttribute('data-name').includes(q) ? '' : 'none';
+    });
+}
+</script>
+
+{% endblock %}

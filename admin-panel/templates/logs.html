@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Index Logs</h4>
+    <a href="javascript:location.reload()" class="btn btn-sm btn-outline-light">Refresh</a>
+</div>
+
+{% for log in logs %}
+<div class="card mb-2">
+    <div class="card-header py-1 d-flex justify-content-between">
+        <span><a href="{{ url_for('view_log', username=log.username) }}">{{ log.username }}</a></span>
+        <span class="small text-muted">{{ log.name }}</span>
+    </div>
+    <div class="card-body p-0">
+        <pre class="p-2 mb-0 log-line">{% for line in log.lines %}{{ line }}
+{% endfor %}</pre>
+    </div>
+</div>
+{% else %}
+<div class="card"><div class="card-body text-muted">No log files found.</div></div>
+{% endfor %}
+
+{% endblock %}

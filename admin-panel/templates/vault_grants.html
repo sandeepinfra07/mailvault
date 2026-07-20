@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Google Vault Users ({{ total }})</h4>
+    <form class="d-flex gap-2" method="GET">
+        <input type="text" name="q" class="form-control form-control-sm" style="width:200px" placeholder="Search..." value="{{ q or '' }}">
+        <button class="btn btn-sm btn-outline-light" type="submit">Search</button>
+        {% if q %}
+        <a href="{{ url_for('vault_grants') }}" class="btn btn-sm btn-outline-danger">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="mb-3">
+    <a href="{{ url_for('export_vault_csv') }}" class="btn btn-sm btn-outline-info">Download CSV</a>
+    {% if role == 'admin' %}
+    <button class="btn btn-sm btn-outline-success" onclick="new bootstrap.Modal(document.getElementById('addModal')).show()">Add Entry</button>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-dark table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Requested By</th>
+                        <th>Notes</th>
+                        {% if role == 'admin' %}
+                        <th>Actions</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in vaults %}
+                    <tr>
+                        <td>{{ v.username }}</td>
+                        <td>{{ v.requested_by }}</td>
+                        <td>{{ v.notes or '' }}</td>
+                        {% if role == 'admin' %}
+                        <td>
+                            <div class="d-flex gap-1">
+                                <button class="btn btn-outline-warning btn-sm" onclick="openEditModal({{ v.id|tojson }}, {{ v.username|tojson }}, {{ v.requested_by|tojson }}, {{ v.notes|default('', true)|tojson }})">Edit</button>
+                                <button class="btn btn-outline-danger btn-sm" onclick="openDeleteModal({{ v.id|tojson }}, {{ v.username|tojson }})">Delete</button>
+                            </div>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="{{ 4 if role == 'admin' else 3 }}" class="text-center text-muted">No entries found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content bg-dark">
+      <form method="POST" action="{{ url_for('vault_grants') }}">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title">Add Google Vault Entry</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Username (former employee)</label>
+            <input type="text" name="username" class="form-control" required placeholder="e.g. rajesh@your-domain.com">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Requested By</label>
+            <input type="text" name="requested_by" class="form-control" required placeholder="e.g. HR Team">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Notes (optional)</label>
+            <input type="text" name="notes" class="form-control" placeholder="Any extra info">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success">Add Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content bg-dark">
+      <form method="POST" id="editForm" action="">
+        <div class="modal-header bg-warning">
+          <h5 class="modal-title">Edit Entry</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Username</label>
+            <input type="text" name="username" id="editUsername" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Requested By</label>
+            <input type="text" name="requested_by" id="editRequestedBy" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Notes</label>
+            <input type="text" name="notes" id="editNotes" class="form-control">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-warning">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content bg-dark">
+      <form method="POST" id="deleteForm" action="">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title">Delete Entry</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>Are you sure you want to delete the entry for <strong id="deleteUsername"></strong>?</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger">Delete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function openEditModal(id, username, requestedBy, notes) {
+    document.getElementById('editForm').action = '/admin/google-vault-users/' + id + '/edit';
+    document.getElementById('editUsername').value = username;
+    document.getElementById('editRequestedBy').value = requestedBy;
+    document.getElementById('editNotes').value = notes;
+    new bootstrap.Modal(document.getElementById('editModal')).show();
+}
+
+function openDeleteModal(id, username) {
+    document.getElementById('deleteForm').action = '/admin/google-vault-users/' + id + '/delete';
+    document.getElementById('deleteUsername').textContent = username;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+</script>
+
+{% endblock %}

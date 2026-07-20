@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h4>Add User from GCS</h4>
+<p class="text-muted">Download an MBOX file from Google Cloud Storage, create the user, and start indexing.</p>
+
+<div class="card">
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('add_user') }}">
+            <div class="mb-3">
+                <label for="gcs_url" class="form-label">GCS MBOX URL</label>
+                <input type="text" class="form-control" id="gcs_url" name="gcs_url" required placeholder="gs://bucket/path/file.mbox">
+                <div class="form-text">Full GCS URL to the .mbox file.</div>
+            </div>
+            <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" class="form-control" id="username" name="username" required pattern="[a-z0-9][a-z0-9_.@-]*" placeholder="e.g. john-doe">
+                <div class="form-text">Lowercase letters, numbers, dots, hyphens, underscores, or @.</div>
+            </div>
+            <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" class="form-control" id="password" name="password" required placeholder="Enter password">
+                <div class="form-text">At least 8 characters.</div>
+            </div>
+            <button type="submit" class="btn btn-info me-2">Download &amp; Setup</button>
+            <a href="{{ url_for('user_list') }}" class="btn btn-outline-light">Cancel</a>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

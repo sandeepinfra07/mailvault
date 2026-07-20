@@ -1,0 +1,10 @@
+admin-panel/setups_in_progress.json
+admin-panel/vault_grants.json
+admin-panel/panel.log
+**/__pycache__/
+**/*.pyc
+.secret_key
+*.env
+*.pem
+*.key
+*.cert

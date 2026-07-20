@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Logs: {{ username }}</h4>
+    <a href="javascript:location.reload()" class="btn btn-sm btn-outline-light">Refresh</a>
+</div>
+
+{% for log in logs %}
+<div class="card mb-3">
+    <div class="card-header py-1 d-flex justify-content-between">
+        <span class="small">{{ log.name }}</span>
+        <span class="small text-muted">{{ log.lines|length }} lines</span>
+    </div>
+    <div class="card-body p-0">
+        {% if log.lines %}
+        <pre class="p-2 mb-0 log-line">{% for line in log.lines %}{{ line }}
+{% endfor %}</pre>
+        {% else %}
+        <p class="text-muted p-2 mb-0">No log entries.</p>
+        {% endif %}
+    </div>
+</div>
+{% endfor %}
+
+<div class="mt-3">
+    <a href="{{ url_for('user_list') }}" class="btn btn-outline-light">Back to Users</a>
+</div>
+{% endblock %}
